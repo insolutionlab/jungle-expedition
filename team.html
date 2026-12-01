@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JUNGLE EXPEDITION MAP · 지도 전문가</title>
+<style>
+  html, body { margin: 0; background: #1f3b2a; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #fff; }
+  .쪽 { padding: 16px; max-width: 900px; margin: 0 auto; box-sizing: border-box; }
+  h1 { font-size: 20px; margin: 4px 0 12px; color: #f6c445; letter-spacing: 1px; }
+  label { display: block; font-size: 15px; margin: 14px 0 6px; }
+  input[type=text] { width: 100%; font-size: 18px; padding: 12px; border-radius: 10px; border: 0; box-sizing: border-box; }
+  .색들 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .색들 button { aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; }
+  .색들 button.고름 { border-color: #fff; box-shadow: 0 0 0 3px #f6c445; }
+  .색들 button:disabled { opacity: .18; cursor: not-allowed; }
+  .큰단추 { width: 100%; font-size: 18px; font-weight: 700; padding: 14px; border: 0; border-radius: 12px; margin-top: 18px; background: #f6c445; color: #222; }
+  .알림 { margin-top: 12px; font-size: 15px; color: #ffd3cc; min-height: 20px; }
+  .대기 { text-align: center; padding: 40px 10px; font-size: 18px; line-height: 1.6; }
+  .머리 { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .머리 i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; }
+  .머리 b { font-size: 17px; }
+  .머리 span { margin-left: auto; font-size: 14px; color: #cfe3d4; }
+  .지도 { position: relative; width: 100%; aspect-ratio: 1837 / 1301; touch-action: manipulation; }
+  .지도 img, .지도 canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 8px; }
+  .도구 { display: flex; gap: 8px; margin-top: 10px; }
+  .도구 button { flex: 1; font-size: 16px; font-weight: 700; padding: 12px 6px; border: 0; border-radius: 10px; background: #2f5a40; color: #fff; }
+  .도구 button.켬 { background: #f6c445; color: #222; }
+  .도움 { font-size: 13px; color: #9fb8a6; margin-top: 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="쪽" id="쪽"></div>
+<script src="draw.js"></script>
+<script>
+const 바탕 = 서버바탕();
+const 보기색 = ['#e53935', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00acc1', '#fdd835', '#d81b60', '#3949ab', '#6d4c41',
+  '#7cb342', '#546e7a', '#f4511e', '#00897b', '#5e35b1', '#c0ca33', '#ec407a', '#26c6da', '#8d6e63', '#ffb300',
+  '#000000', '#ffffff', '#9e9d24', '#ad1457'];
+let 지금 = { 진행: false, 판: '', 조: [] };
+let 나 = JSON.parse(localStorage.getItem('정글나') || 'null');   // { id, 판 }
+let 고른색 = '';
+let 하산 = false;
+const 쪽 = document.getElementById('쪽');
+
+function 내조() { return 나 && 지금.진행 && 나.판 === 지금.판 ? 지금.조.find(t => t.id === 나.id) : null; }
+function 색가까움(a, b) {
+  const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [n(a), n(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 40;
+}
+
+function 그리기() {
+  if (!지금.진행) {
+    if (나) { localStorage.removeItem('정글나'); 나 = null; }
+    쪽.innerHTML = '<h1>JUNGLE EXPEDITION MAP</h1><div class="대기">강사님이 게임을 시작하면<br>이 화면에서 조를 등록합니다.</div>';
+    return;
+  }
+  const 조 = 내조();
+  if (!조) return 등록화면();
+  if (!document.getElementById('판')) 지도화면();
+  const 머리 = document.getElementById('머리');
+  머리.innerHTML = `<i style="background:${조.색}"></i><b></b><span>${조.점.length}칸 표시</span>`;
+  머리.querySelector('b').textContent = 조.이름;
+  // 모두보기면 다른 조 경로를 옅게 먼저 그리고 우리 조를 맨 위에 진하게 그림
+  const 그릴조 = 지금.모두보기 === false ? [조]
+    : 지금.조.filter(t => t.id !== 조.id).map(t => Object.assign({ 흐림: true }, t)).concat([조]);
+  경로그리기(document.getElementById('판'), document.getElementById('그림'), 그릴조, false);
+}
+
+function 등록화면() {
+  if (document.getElementById('조이름')) { 색칸(); return; }
+  쪽.innerHTML = `<h1>JUNGLE EXPEDITION MAP</h1>
+    <label for="조이름">우리 조 이름</label><input type="text" id="조이름" maxlength="12" placeholder="예 · 1조">
+    <label>지도에 표시할 우리 조 색</label><div class="색들" id="색들"></div>
+    <label for="다른색">원하는 색이 없으면 · 다른 색 고르기</label><input type="color" id="다른색" value="#7f00ff" style="width:100%;height:48px;border:0;border-radius:10px;padding:0">
+    <button class="큰단추" id="들어가기">이 색으로 들어가기</button><div class="알림" id="알림"></div>`;
+  색칸();
+  document.getElementById('들어가기').onclick = 들어가기;
+  document.getElementById('다른색').oninput = e => { 고른색 = e.target.value; 색칸(); };
+}
+function 색칸() {
+  const 칸 = document.getElementById('색들');
+  칸.innerHTML = '';
+  보기색.forEach(c => {
+    const b = document.createElement('button');
+    b.style.background = c;
+    b.disabled = 지금.조.some(t => 색가까움(t.색, c));
+    if (b.disabled && 고른색 === c) 고른색 = '';
+    if (c === 고른색) b.className = '고름';
+    b.onclick = () => { 고른색 = c; 색칸(); };
+    b.setAttribute('aria-label', c);
+    칸.appendChild(b);
+  });
+}
+async function 들어가기() {
+  const 이름 = document.getElementById('조이름').value.trim();
+  const 알림 = document.getElementById('알림');
+  if (!이름) return 알림.textContent = '조 이름을 넣어 주십시오';
+  if (!고른색) return 알림.textContent = '색을 골라 주십시오';
+  const r = await fetch(`${바탕}/api/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ 이름, 색: 고른색 }) });
+  const 답 = await r.json();
+  if (!r.ok) return 알림.textContent = 답.오류 || '들어가지 못했습니다';
+  나 = { id: 답.id, 판: 답.판 };
+  localStorage.setItem('정글나', JSON.stringify(나));
+  쪽.innerHTML = '';
+  await 새로받기();
+}
+function 지도화면() {
+  쪽.innerHTML = `<div class="머리" id="머리"></div>
+    <div class="지도" id="지도"><img src="map.jpg" alt="정글 지도" id="그림"><canvas id="판"></canvas></div>
+    <div class="도구"><button id="입산" class="켬">입산</button><button id="하산">하산</button><button id="되돌리기">되돌리기</button></div>
+    <div class="도움">지도에서 오늘 이동한 칸을 누르면 번호가 하나씩 늘어납니다. 잘못 눌렀으면 되돌리기를 누르십시오.</div>
+    <div class="알림" id="알림"></div>`;
+  document.getElementById('그림').addEventListener('load', 그리기);
+  document.getElementById('입산').onclick = () => 갈래(false);
+  document.getElementById('하산').onclick = () => 갈래(true);
+  document.getElementById('되돌리기').onclick = () => 보내기('undo', {});
+  document.getElementById('판').addEventListener('click', e => {
+    const 상자 = e.currentTarget.getBoundingClientRect();
+    보내기('mark', { x: (e.clientX - 상자.left) / 상자.width, y: (e.clientY - 상자.top) / 상자.height, 하산 });
+  });
+}
+function 갈래(값) {
+  하산 = 값;
+  document.getElementById('입산').className = 값 ? '' : '켬';
+  document.getElementById('하산').className = 값 ? '켬' : '';
+}
+async function 보내기(길, 몸) {
+  const r = await fetch(`${바탕}/api/${길}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(Object.assign({ id: 나 && 나.id, 판: 나 && 나.판 }, 몸)) });
+  const 알림 = document.getElementById('알림');
+  if (!r.ok) {
+    const 답 = await r.json().catch(() => ({}));
+    if (알림) 알림.textContent = 답.오류 || '보내지 못했습니다';
+    if (r.status === 410) { localStorage.removeItem('정글나'); 나 = null; 쪽.innerHTML = ''; 그리기(); }
+  } else if (알림) 알림.textContent = '';
+}
+async function 새로받기() {
+  const r = await fetch(`${바탕}/api/state`, { cache: 'no-store' });
+  지금 = await r.json(); 그리기();
+}
+function 듣기() {
+  const es = new EventSource(`${바탕}/api/events`);
+  es.onmessage = e => { 지금 = JSON.parse(e.data); 그리기(); };
+}
+window.addEventListener('resize', 그리기);
+새로받기(); 듣기();
+</script>
+</body>
+</html>

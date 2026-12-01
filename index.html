@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JUNGLE EXPEDITION MAP · 강사</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1f3b2a; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #fff; }
+  .틀 { display: flex; height: 100%; }
+  .지도칸 { flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px; min-width: 0; }
+  .지도 { position: relative; max-width: 100%; max-height: 100%; aspect-ratio: 1837 / 1301; width: 100%; }
+  .지도 img, .지도 canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; }
+  .곁 { width: 300px; background: #142a1d; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: 1px; color: #f6c445; }
+  .단추 { display: flex; gap: 8px; }
+  button { flex: 1; font-size: 16px; font-weight: 700; padding: 12px 8px; border: 0; border-radius: 10px; cursor: pointer; }
+  .시작 { background: #f6c445; color: #222; }
+  .종료 { background: #c0392b; color: #fff; }
+  .상태 { font-size: 14px; color: #cfe3d4; }
+  .qr { background: #fff; border-radius: 10px; padding: 10px; text-align: center; color: #222; }
+  .qr div { display: inline-block; }
+  .qr p { margin: 6px 0 0; font-size: 12px; word-break: break-all; }
+  .qr a { color: #222; text-decoration: none; }
+  .조목록 { display: flex; flex-direction: column; gap: 6px; }
+  .조 { display: flex; align-items: center; gap: 8px; font-size: 15px; background: #1f3b2a; border-radius: 8px; padding: 6px 8px; }
+  .조 i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; flex: none; }
+  .조 span { margin-left: auto; color: #cfe3d4; font-size: 13px; }
+  .도움 { font-size: 12px; color: #9fb8a6; line-height: 1.5; }
+  .보기 { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+  .보기 input { width: 20px; height: 20px; }
+</style>
+</head>
+<body>
+<div class="틀">
+  <div class="지도칸"><div class="지도" id="지도"><img src="map.jpg" alt="정글 지도" id="그림"><canvas id="판"></canvas></div></div>
+  <div class="곁">
+    <h1>JUNGLE EXPEDITION MAP</h1>
+    <div class="단추"><button class="시작" id="시작">게임 시작</button><button class="종료" id="종료">게임 종료</button></div>
+    <div class="상태" id="상태">연결 중</div>
+    <label class="보기"><input type="checkbox" id="모두보기"> 조 휴대폰에도 모든 조 경로 보이기</label>
+    <div class="qr"><div id="큐알"></div><p><a id="주소" href="team.html" target="_blank"></a></p></div>
+    <div class="조목록" id="조목록"></div>
+    <div class="도움">실선 · 입산 / 점선 · 하산 · 숫자는 이동 차례입니다.</div>
+  </div>
+</div>
+<script src="qr.js"></script>
+<script src="draw.js"></script>
+<script>
+const 열쇠 = new URLSearchParams(location.search).get('k') || '';
+const 깃허브 = /\.github\.io$/.test(location.hostname);
+// 깃허브 첫 화면을 열쇠 없이 연 사람은 조 화면으로 보냅니다
+if (깃허브 && !열쇠) location.replace('team.html');
+const 바탕 = 서버바탕();
+// 맥미니 안에서 열어도 QR 은 휴대폰이 밖에서 여는 공개 주소로 만듭니다(테일스케일 Funnel) · 깃허브에서 열면 깃허브 조 화면으로
+const 공개주소 = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? 'https://mini.tail54b5c5.ts.net' : location.origin;
+const 조주소 = 깃허브 ? location.origin + location.pathname.replace(/[^/]*$/, '') : 공개주소 + '/jungle/t';
+let 지금 = { 진행: false, 조: [] };
+
+function QR그리기() {
+  const q = qrcode(0, 'M'); q.addData(조주소); q.make();
+  document.getElementById('큐알').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: false });
+  const 주소 = document.getElementById('주소');
+  주소.textContent = 조주소; 주소.href = 조주소;
+}
+function 다시그리기() {
+  경로그리기(document.getElementById('판'), document.getElementById('그림'), 지금.조, true);
+  const 목록 = document.getElementById('조목록');
+  목록.innerHTML = '';
+  지금.조.forEach(t => {
+    const d = document.createElement('div'); d.className = '조';
+    d.innerHTML = `<i style="background:${t.색}"></i><b></b><span>${t.점.length}칸</span>`;
+    d.querySelector('b').textContent = t.이름;
+    목록.appendChild(d);
+  });
+  document.getElementById('모두보기').checked = 지금.모두보기 !== false;
+  document.getElementById('상태').textContent = 지금.진행
+    ? `게임 진행 중 · 들어온 조 ${지금.조.length}개`
+    : '게임 전입니다 · 게임 시작을 누르면 조가 들어올 수 있습니다';
+}
+async function 보내기(길, 몸) {
+  const r = await fetch(`${바탕}/api/${길}?k=${encodeURIComponent(열쇠)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(몸 || {}) });
+  if (!r.ok) alert((await r.json()).오류 || '실패했습니다');
+}
+document.getElementById('모두보기').onchange = e => 보내기('share', { 켬: e.target.checked });
+document.getElementById('시작').onclick = () => {
+  if (지금.진행 && !confirm('이미 진행 중입니다. 새 판으로 다시 시작하면 지금 표시가 모두 지워집니다. 다시 시작할까요?')) return;
+  보내기('start');
+};
+document.getElementById('종료').onclick = () => {
+  if (confirm('게임을 끝내면 모든 조의 표시와 접속이 지워집니다. 끝낼까요?')) 보내기('end');
+};
+function 듣기() {
+  const es = new EventSource(`${바탕}/api/events`);
+  es.onmessage = e => { 지금 = JSON.parse(e.data); 다시그리기(); };
+  es.onerror = () => { document.getElementById('상태').textContent = '다시 연결하는 중'; };
+}
+window.addEventListener('resize', 다시그리기);
+document.getElementById('그림').addEventListener('load', 다시그리기);
+QR그리기(); 듣기();
+</script>
+</body>
+</html>
