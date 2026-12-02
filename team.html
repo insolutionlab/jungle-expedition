@@ -81,7 +81,7 @@ function 등록화면() {
     <label for="조이름">우리 조 이름</label><input type="text" id="조이름" maxlength="12" placeholder="예 · 1조">
     <label>지도에 표시할 우리 조 색</label><div class="색들" id="색들"></div>
     <label for="다른색">원하는 색이 없으면 · 다른 색 고르기</label><input type="color" id="다른색" value="#7f00ff" style="width:100%;height:48px;border:0;border-radius:10px;padding:0">
-    <button class="큰단추" id="들어가기">이 색으로 들어가기</button><div class="알림" id="알림"></div>`;
+    <button class="큰단추" id="들어가기">입장하기</button><div class="알림" id="알림"></div>`;
   색칸();
   document.getElementById('들어가기').onclick = 들어가기;
   document.getElementById('다른색').oninput = e => { 고른색 = e.target.value; 색칸(); };
