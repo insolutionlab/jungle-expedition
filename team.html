@@ -4,8 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JUNGLE EXPEDITION MAP · 지도 전문가</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-  html, body { margin: 0; background: #1f3b2a; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #fff; }
+  @font-face { font-family: 'GmarketSans'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff') format('woff'); font-weight: 500; font-display: swap; }
+  @font-face { font-family: 'GmarketSans'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff') format('woff'); font-weight: 700; font-display: swap; }
+</style>
+<style>
+  h1, button { font-family: GmarketSans, Pretendard, sans-serif; }
+  input, select, textarea { font-family: Pretendard, sans-serif; }
+  html, body { margin: 0; background: #1f3b2a; font-family: Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif; color: #fff; }
   .쪽 { padding: 16px; max-width: 900px; margin: 0 auto; box-sizing: border-box; }
   h1 { font-size: 20px; margin: 4px 0 12px; color: #f6c445; letter-spacing: 1px; }
   label { display: block; font-size: 15px; margin: 14px 0 6px; }
@@ -53,7 +60,7 @@ function 색가까움(a, b) {
 function 그리기() {
   if (!지금.진행) {
     if (나) { localStorage.removeItem('정글나'); 나 = null; }
-    쪽.innerHTML = '<h1>JUNGLE EXPEDITION MAP</h1><div class="대기">강사님이 게임을 시작하면<br>이 화면에서 조를 등록합니다.</div>';
+    쪽.innerHTML = '<h1>JUNGLE EXPEDITION MAP</h1><div class="대기">게임이 시작되면 탐험대 명을 입력하고 이동 경로 표기 색상을 선택합니다.</div>';
     return;
   }
   const 조 = 내조();

@@ -47,7 +47,7 @@ function 경로그리기(캔버스, 그림, 조들, 크게) {
       판.fillStyle = p.하산 ? '#ffffff' : t.색; 판.fill();
       판.lineWidth = Math.max(2, r / 5); 판.strokeStyle = p.하산 ? t.색 : '#ffffff'; 판.stroke();
       판.fillStyle = p.하산 ? t.색 : 글자색(t.색);
-      판.font = `bold ${Math.round(r * (i + 1 >= 10 ? 1.0 : 1.2))}px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+      판.font = `bold ${Math.round(r * (i + 1 >= 10 ? 1.0 : 1.2))}px GmarketSans, Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif`;
       판.textAlign = 'center'; 판.textBaseline = 'middle';
       판.fillText(String(i + 1), p.x, p.y + 1);
     });
