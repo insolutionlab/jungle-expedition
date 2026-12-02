@@ -35,6 +35,15 @@
   .도움 { font-size: 12px; color: #9fb8a6; line-height: 1.5; }
   .보기 { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
   .보기 input { width: 20px; height: 20px; }
+  .조 button { flex: none; font-size: 13px; padding: 5px 10px; border-radius: 7px; background: #2f5a40; color: #fff; }
+  .조.고침 { outline: 2px solid #f6c445; }
+  .고치기 { display: none; flex-direction: column; gap: 8px; background: #2a1f0a; border: 1px solid #f6c445; border-radius: 10px; padding: 10px; }
+  .고치기.켬 { display: flex; }
+  .고치기 p { margin: 0; font-size: 13px; color: #ffe6a6; line-height: 1.5; }
+  .고치기 .줄 { display: flex; gap: 6px; }
+  .고치기 button { font-size: 14px; padding: 9px 6px; background: #2f5a40; color: #fff; }
+  .고치기 button.켬 { background: #f6c445; color: #222; }
+  .지도.고침 canvas { cursor: crosshair; }
 </style>
 </head>
 <body>
@@ -46,6 +55,9 @@
     <div class="상태" id="상태">연결 중</div>
     <label class="보기"><input type="checkbox" id="모두보기"> 모든 조 경로 보이기</label>
     <div class="qr"><div id="큐알"></div><p><a id="주소" href="team.html" target="_blank"></a></p></div>
+    <div class="고치기" id="고치기"><p id="고치기안내"></p>
+      <div class="줄"><button id="고침입산" class="켬"></button><button id="고침하산"></button></div>
+      <div class="줄"><button id="고침지우기"></button><button id="고침끝"></button></div></div>
     <div class="조목록" id="조목록"></div>
     <div class="도움">·실선: 입산 경로 · 점선: 하산 경로 · 숫자: 정글 탐험 날짜</div>
   </div>
@@ -62,6 +74,13 @@ const 바탕 = 서버바탕();
 const 공개주소 = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? 'https://mini.tail54b5c5.ts.net' : location.origin;
 const 조주소 = 깃허브 ? location.origin + location.pathname.replace(/[^/]*$/, '') : 공개주소 + '/jungle/t';
 let 지금 = { 진행: false, 조: [] };
+// 강사가 조 경로 고치기(12-03 소민님 「강사가 메인화면에서 직접 수정」) · 화면 문구는 Do 가 씀
+const 글 = {
+  고치기단추: '수정',
+  안내: 이름 => `지금 ${이름} 탐험대 수정 중입니다 · 지도 빈 곳을 누르면 칸이 추가되고, 이미 찍힌 해당 번호를 누르면 그 칸이 지워집니다.`,
+  입산: '입산', 하산: '하산', 지우기: '마지막 칸 지우기', 끝: '수정 완료',
+};
+let 고치는조 = null, 고침하산 = false;
 
 function QR그리기() {
   const q = qrcode(0, 'M'); q.addData(조주소); q.make();
@@ -70,13 +89,20 @@ function QR그리기() {
   주소.textContent = 조주소; 주소.href = 조주소;
 }
 function 다시그리기() {
-  경로그리기(document.getElementById('판'), document.getElementById('그림'), 지금.조, true);
+  if (고치는조 && !지금.조.some(t => t.id === 고치는조)) 고치는조 = null;
+  const 그릴조 = 고치는조 ? 지금.조.map(t => t.id === 고치는조 ? t : Object.assign({ 흐림: true }, t)) : 지금.조;
+  경로그리기(document.getElementById('판'), document.getElementById('그림'), 그릴조, true);
+  고치기그리기();
   const 목록 = document.getElementById('조목록');
   목록.innerHTML = '';
   지금.조.forEach(t => {
     const d = document.createElement('div'); d.className = '조';
-    d.innerHTML = `<i style="background:${t.색}"></i><b></b><span>${t.점.length}칸</span>`;
+    if (t.id === 고치는조) d.className = '조 고침';
+    d.innerHTML = `<i style="background:${t.색}"></i><b></b><span>${t.점.length}칸</span><button></button>`;
     d.querySelector('b').textContent = t.이름;
+    const 단추 = d.querySelector('button');
+    단추.textContent = 글.고치기단추;
+    단추.onclick = () => { 고치는조 = t.id; 고침하산 = t.점.length ? !!t.점[t.점.length - 1].하산 : false; 다시그리기(); };
     목록.appendChild(d);
   });
   document.getElementById('모두보기').checked = 지금.모두보기 !== false;
@@ -96,6 +122,38 @@ document.getElementById('시작').onclick = () => {
 document.getElementById('종료').onclick = () => {
   if (confirm('게임을 끝내면 모든 조의 표시와 접속이 지워집니다. 끝낼까요?')) 보내기('end');
 };
+function 고치기그리기() {
+  const 조 = 지금.조.find(t => t.id === 고치는조);
+  document.getElementById('고치기').className = 조 ? '고치기 켬' : '고치기';
+  document.getElementById('지도').className = 조 ? '지도 고침' : '지도';
+  if (!조) return;
+  document.getElementById('고치기안내').textContent = 글.안내(조.이름);
+  document.getElementById('고침입산').textContent = 글.입산;
+  document.getElementById('고침하산').textContent = 글.하산;
+  document.getElementById('고침지우기').textContent = 글.지우기;
+  document.getElementById('고침끝').textContent = 글.끝;
+  document.getElementById('고침입산').className = 고침하산 ? '' : '켬';
+  document.getElementById('고침하산').className = 고침하산 ? '켬' : '';
+}
+document.getElementById('고침입산').onclick = () => { 고침하산 = false; 고치기그리기(); };
+document.getElementById('고침하산').onclick = () => { 고침하산 = true; 고치기그리기(); };
+document.getElementById('고침끝').onclick = () => { 고치는조 = null; 다시그리기(); };
+document.getElementById('고침지우기').onclick = () => {
+  const 조 = 지금.조.find(t => t.id === 고치는조);
+  if (조 && 조.점.length) 보내기('host/remove', { id: 조.id, i: 조.점.length - 1 });
+};
+// 고치는 중에 지도를 누르면 · 그 조의 번호 위면 그 칸을 지우고, 빈 곳이면 칸을 더합니다
+document.getElementById('판').addEventListener('click', e => {
+  const 조 = 지금.조.find(t => t.id === 고치는조);
+  if (!조) return;
+  const 상자 = e.currentTarget.getBoundingClientRect();
+  const W = 상자.width, H = 상자.height, px = e.clientX - 상자.left, py = e.clientY - 상자.top;
+  const r = Math.max(11, W / 95);
+  let 가까운 = -1, 거리 = r * 1.4;
+  조.점.forEach((p, i) => { const d = Math.hypot(p.x * W - px, p.y * H - py); if (d <= 거리) { 거리 = d; 가까운 = i; } });
+  if (가까운 >= 0) 보내기('host/remove', { id: 조.id, i: 가까운 });
+  else 보내기('host/mark', { id: 조.id, x: px / W, y: py / H, 하산: 고침하산 });
+});
 function 듣기() {
   const es = new EventSource(`${바탕}/api/events`);
   es.onmessage = e => { 지금 = JSON.parse(e.data); 다시그리기(); };
