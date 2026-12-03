@@ -22,6 +22,7 @@
   .단추 { display: flex; gap: 8px; }
   button { flex: 1; font-size: 16px; font-weight: 700; padding: 12px 8px; border: 0; border-radius: 10px; cursor: pointer; }
   .시작 { background: #f6c445; color: #222; }
+  .시작.진행 { font-size: 14px; }
   .종료 { background: #c0392b; color: #fff; }
   .상태 { font-size: 14px; color: #cfe3d4; }
   .qr { background: #fff; border-radius: 10px; padding: 10px; text-align: center; color: #222; }
@@ -111,6 +112,10 @@ function 다시그리기() {
     목록.appendChild(d);
   });
   document.getElementById('모두보기').checked = 지금.모두보기 !== false;
+  // 진행 중이면 시작 단추 글자를 바꿈(12-03 소민님 「버튼이 [게임이 시작되었습니다!]로 바뀌면 안되니?」)
+  const 시작단추 = document.getElementById('시작');
+  시작단추.textContent = 지금.진행 ? '게임이 시작되었습니다!' : '게임 시작';
+  시작단추.className = 지금.진행 ? '시작 진행' : '시작';
   document.getElementById('상태').textContent = 지금.진행
     ? `게임 진행 중 · 들어온 조 ${지금.조.length}개`
     : '게임 전입니다 · 게임 시작을 누르면 참가자의 참여가 가능합니다';
