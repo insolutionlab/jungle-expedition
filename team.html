@@ -51,10 +51,16 @@ let 하산 = false;
 const 쪽 = document.getElementById('쪽');
 
 function 내조() { return 나 && 지금.진행 && 나.판 === 지금.판 ? 지금.조.find(t => t.id === 나.id) : null; }
+// 비슷한 색 막기 · 사람 눈 기준 색 차이(Lab ΔE) 25 안 · 서버와 같은 기준(12-03 소민님 「동일한 색 선택 못하게」)
+function 랩(h) {
+  const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x > 0.04045 ? ((x + 0.055) / 1.055) ** 2.4 : x / 12.92);
+  const X = (c[0] * 0.4124 + c[1] * 0.3576 + c[2] * 0.1805) / 0.95047, Y = c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722, Z = (c[0] * 0.0193 + c[1] * 0.1192 + c[2] * 0.9505) / 1.08883;
+  const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
+}
 function 색가까움(a, b) {
-  const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const [x, y] = [n(a), n(b)];
-  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 40;
+  const [x, y] = [랩(a), 랩(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 25;
 }
 
 function 그리기() {

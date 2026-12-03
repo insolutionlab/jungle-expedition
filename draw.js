@@ -15,15 +15,13 @@ function 경로그리기(캔버스, 그림, 조들, 크게) {
   판.setTransform(비, 0, 0, 비, 0, 0);
   판.clearRect(0, 0, 상자.width, 상자.height);
   const W = 상자.width, H = 상자.height;
-  const r = 크게 ? Math.max(11, W / 95) : Math.max(10, W / 40);
+  // 동그라미 · 번호는 12-03 소민님 「글자 크기를 지금의 1/2 수준으로」 에 따라 반으로 줄임(전 11px·W/95 · 10px·W/40)
+  const r = 크게 ? Math.max(5.5, W / 190) : Math.max(5, W / 80);
   조들.forEach((t, k) => {
     판.globalAlpha = t.흐림 ? 0.45 : 1;   // 조 화면에서 다른 조 경로는 옅게
-    // 같은 칸에 여러 조가 겹치면 알아보기 어려워 조마다 조금씩 비켜 그림
-    const 각 = (k * 137.5) * Math.PI / 180;
-    const 비킴 = 조들.length > 1 ? r * 0.55 : 0;
-    const dx = Math.cos(각) * 비킴, dy = Math.sin(각) * 비킴;
-    const 점 = t.점.map(p => ({ x: p.x * W + dx, y: p.y * H + dy, 하산: p.하산 }));
-    판.lineWidth = Math.max(2.5, r / 4);
+    // 겹침은 서버가 찍을 때 옆으로 비켜 막으므로(12-03) 그릴 때는 찍힌 자리 그대로 그림
+    const 점 = t.점.map(p => ({ x: p.x * W, y: p.y * H, 하산: p.하산 }));
+    판.lineWidth = Math.max(1.5, r / 4);
     판.strokeStyle = t.색;
     판.fillStyle = t.색;
     for (let i = 1; i < 점.length; i++) {
@@ -45,7 +43,7 @@ function 경로그리기(캔버스, 그림, 조들, 크게) {
     점.forEach((p, i) => {
       판.beginPath(); 판.arc(p.x, p.y, r, 0, Math.PI * 2);
       판.fillStyle = p.하산 ? '#ffffff' : t.색; 판.fill();
-      판.lineWidth = Math.max(2, r / 5); 판.strokeStyle = p.하산 ? t.색 : '#ffffff'; 판.stroke();
+      판.lineWidth = Math.max(1, r / 5); 판.strokeStyle = p.하산 ? t.색 : '#ffffff'; 판.stroke();
       판.fillStyle = p.하산 ? t.색 : 글자색(t.색);
       판.font = `bold ${Math.round(r * (i + 1 >= 10 ? 1.0 : 1.2))}px GmarketSans, Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif`;
       판.textAlign = 'center'; 판.textBaseline = 'middle';
