@@ -77,6 +77,9 @@ let 지금 = { 진행: false, 조: [] };
 // 강사가 조 경로 고치기(12-03 소민님 「강사가 메인화면에서 직접 수정」) · 화면 문구는 Do 가 씀
 const 글 = {
   고치기단추: '수정',
+  // 조 빼기(12-03 소민님 「참여한 팀 중에 빼는 것도 해줘」)
+  빼기단추: '빼기',
+  빼기확인: 이름 => `${이름} 탐험대를 빼면 이 조의 표시가 모두 지워집니다. 뺄까요?`,
   안내: 이름 => `지금 ${이름} 탐험대 수정 중입니다 · 지도 빈 곳을 누르면 칸이 추가되고, 이미 찍힌 해당 번호를 누르면 그 칸이 지워집니다.`,
   입산: '입산', 하산: '하산', 지우기: '마지막 칸 지우기', 끝: '수정 완료',
 };
@@ -98,11 +101,13 @@ function 다시그리기() {
   지금.조.forEach(t => {
     const d = document.createElement('div'); d.className = '조';
     if (t.id === 고치는조) d.className = '조 고침';
-    d.innerHTML = `<i style="background:${t.색}"></i><b></b><span>${t.점.length}칸</span><button></button>`;
+    d.innerHTML = `<i style="background:${t.색}"></i><b></b><span>${t.점.length}칸</span><button></button><button></button>`;
     d.querySelector('b').textContent = t.이름;
-    const 단추 = d.querySelector('button');
+    const [단추, 빼기] = d.querySelectorAll('button');
     단추.textContent = 글.고치기단추;
     단추.onclick = () => { 고치는조 = t.id; 고침하산 = t.점.length ? !!t.점[t.점.length - 1].하산 : false; 다시그리기(); };
+    빼기.textContent = 글.빼기단추;
+    빼기.onclick = () => { if (confirm(글.빼기확인(t.이름))) 보내기('host/drop', { id: t.id }); };
     목록.appendChild(d);
   });
   document.getElementById('모두보기').checked = 지금.모두보기 !== false;
